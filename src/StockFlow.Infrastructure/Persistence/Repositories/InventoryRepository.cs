@@ -2,6 +2,7 @@
 using Npgsql;
 using StockFlow.Application.Abstractions.Persistence;
 using StockFlow.Application.Exceptions;
+using System.Globalization;
 using InventoryEntity = StockFlow.Domain.Entities.Inventory;
 
 namespace StockFlow.Infrastructure.Persistence.Repositories
@@ -34,6 +35,28 @@ namespace StockFlow.Infrastructure.Persistence.Repositories
                 .SingleOrDefaultAsync(
                     inventory => inventory.Id == inventoryId,
                     cancellationToken);
+        }
+
+        public async Task<(InventoryEntity Inventory, string Version)?> GetByIdWithVersionAsync(
+            Guid inventoryId,
+            CancellationToken cancellationToken = default)
+        {
+            var inventory = await GetByIdAsync(
+                inventoryId,
+                cancellationToken);
+
+            if (inventory is null)
+            {
+                return null;
+            }
+
+            var version = _context.Entry(inventory)
+                .Property<uint>("Version")
+                .OriginalValue;
+
+            return (
+                inventory,
+                version.ToString(CultureInfo.InvariantCulture));
         }
 
         public Task<InventoryEntity?> GetByProductAndWarehouseAsync(

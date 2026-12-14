@@ -10,13 +10,17 @@ namespace StockFlow.Domain.Entities
         public StockMovementType Type { get; }
         public string Reason { get; }
         public DateTimeOffset OccurredAt { get; }
+        public Guid? StockCountId { get; }
+        public Guid? StockCountLineId { get; }
 
         public StockMovement(
             Guid inventoryId,
             int quantityChange,
             StockMovementType type,
             string reason,
-            DateTimeOffset occurredAt)
+            DateTimeOffset occurredAt,
+            Guid? stockCountId = null,
+            Guid? stockCountLineId = null)
         {
             if (inventoryId == Guid.Empty)
             {
@@ -67,12 +71,41 @@ namespace StockFlow.Domain.Entities
                    "Occurrence timestamp must not be the default value.");
             }
 
+            if (stockCountId.HasValue != stockCountLineId.HasValue)
+            {
+                throw new ArgumentException(
+                    "Stock count and stock count line IDs must be supplied together.");
+            }
+
+            if (stockCountId == Guid.Empty)
+            {
+                throw new ArgumentException(
+                    "Stock count ID must not be empty.",
+                    nameof(stockCountId));
+            }
+
+            if (stockCountLineId == Guid.Empty)
+            {
+                throw new ArgumentException(
+                    "Stock count line ID must not be empty.",
+                    nameof(stockCountLineId));
+            }
+
+            if (stockCountId.HasValue && type != StockMovementType.Adjustment)
+            {
+                throw new ArgumentException(
+                    "Only Adjustment movements can reference a stock count.",
+                    nameof(type));
+            }
+
             Id = Guid.NewGuid();
             InventoryId = inventoryId;
             QuantityChange = quantityChange;
             Type = type;
             Reason = reason;
             OccurredAt = occurredAt;
+            StockCountId = stockCountId;
+            StockCountLineId = stockCountLineId;
         }
     }
 }

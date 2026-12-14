@@ -7,6 +7,7 @@ namespace StockFlow.Application.Tests.Fakes
     {
         private readonly Dictionary<(Guid, Guid), InventoryEntity>
             _inventories = new();
+        private readonly Dictionary<Guid, string> _versions = new();
 
         public int GetCallCount { get; private set; }
         public int SaveCallCount { get; private set; }
@@ -25,11 +26,21 @@ namespace StockFlow.Application.Tests.Fakes
                     inventory => inventory.Id == inventoryId));
         }
 
-        public void Add(InventoryEntity inventory)
+        public async Task<(InventoryEntity Inventory, string Version)?> GetByIdWithVersionAsync(
+            Guid inventoryId,
+            CancellationToken cancellationToken = default)
+        {
+            var inventory = await GetByIdAsync(inventoryId, cancellationToken);
+            if (inventory is null) return null;
+            return (inventory, _versions.GetValueOrDefault(inventory.Id, "1"));
+        }
+
+        public void Add(InventoryEntity inventory, string version = "1")
         {
             _inventories.Add(
                 (inventory.ProductId, inventory.WarehouseId),
                 inventory);
+            _versions[inventory.Id] = version;
         }
 
         public Task<InventoryEntity?> GetByProductAndWarehouseAsync(

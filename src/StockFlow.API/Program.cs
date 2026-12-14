@@ -154,6 +154,24 @@ if (runBackgroundJobs)
     });
 }
 
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddCors(options =>
+    {
+        options.AddPolicy("MobileDevelopment", policy =>
+        {
+            policy
+                .WithOrigins("https://localhost")
+                .WithMethods("GET", "POST")
+                .WithHeaders(
+                    "Accept",
+                    "Content-Type",
+                    "X-CSRF-TOKEN")
+                .AllowCredentials();
+        });
+    });
+}
+
 var app = builder.Build();
 
 if (provisionDevelopmentIdentity)
@@ -239,6 +257,12 @@ if (configureDemoMonitoring)
 
 app.UseExceptionHandler();
 app.UseRouting();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseCors("MobileDevelopment");
+}
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

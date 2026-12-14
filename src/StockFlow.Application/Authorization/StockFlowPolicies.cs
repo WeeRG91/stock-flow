@@ -17,5 +17,10 @@
         public const string TransfersRead = "Transfers.Read";
         public const string StockReservationsManage = "StockReservations.Manage";
         public const string StockReservationsFulfill = "StockReservations.Fulfill";
+        public const string StockCountsRead = "StockCounts.Read";
+        public const string StockCountsManage = "StockCounts.Manage";
+        public const string StockCountsSubmit = "StockCounts.Submit";
+        public const string StockCountsReview = "StockCounts.Review";
+        public const string StockCountsApply = "StockCounts.Apply";
     }
 }

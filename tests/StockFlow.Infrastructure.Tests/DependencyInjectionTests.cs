@@ -5,6 +5,9 @@ using StockFlow.Infrastructure.Persistence;
 using StockFlow.Infrastructure.Persistence.Repositories;
 using StockFlow.Application.StockReservations;
 using StockFlow.Infrastructure.StockReservations;
+using System.Data.Common;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace StockFlow.Infrastructure.Tests
 {
@@ -50,11 +53,19 @@ namespace StockFlow.Infrastructure.Tests
             var reservations = firstScope.ServiceProvider
                 .GetRequiredService<IStockReservationRepository>();
 
+            var stockCounts = firstScope.ServiceProvider
+                .GetRequiredService<IStockCountRepository>();
+
             // Assert
             Assert.IsType<InventoryRepository>(inventories);
             Assert.IsType<ProductRepository>(products);
             Assert.IsType<WarehouseRepository>(warehouses);
             Assert.IsType<StockReservationRepository>(reservations);
+            Assert.IsType<StockCountRepository>(stockCounts);
+            Assert.Same(stockCounts,
+                firstScope.ServiceProvider.GetRequiredService<IStockCountRepository>());
+            Assert.NotSame(stockCounts,
+                secondScope.ServiceProvider.GetRequiredService<IStockCountRepository>());
             var reservationReader = firstScope.ServiceProvider.GetRequiredService<IStockReservationReadService>();
             Assert.IsType<StockReservationReadService>(reservationReader);
             Assert.Same(reservationReader,
@@ -104,6 +115,51 @@ namespace StockFlow.Infrastructure.Tests
                 warehouses,
                 secondScope.ServiceProvider
                     .GetRequiredService<IWarehouseRepository>());
+        }
+
+        [Fact]
+        public async Task StockCountAndInventoryRepositories_UseTheScopesDbContext()
+        {
+            var services = new ServiceCollection();
+            services.AddAuthentication().AddIdentityCookies();
+            services.AddInfrastructure("Host=localhost;Database=unused_scoped_context_test");
+            var connections = new CaptureAndRejectConnections();
+            services.AddDbContext<StockFlowDbContext>(options =>
+                options.AddInterceptors(connections));
+            using var provider = services.BuildServiceProvider(new ServiceProviderOptions
+            {
+                ValidateScopes = true,
+                ValidateOnBuild = true
+            });
+            using var scope = provider.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<StockFlowDbContext>();
+            var counts = scope.ServiceProvider.GetRequiredService<IStockCountRepository>();
+            var inventories = scope.ServiceProvider.GetRequiredService<IInventoryRepository>();
+
+            var countFailure = await Assert.ThrowsAsync<InvalidOperationException>(
+                () => counts.GetByIdAsync(Guid.NewGuid()));
+            var inventoryFailure = await Assert.ThrowsAsync<InvalidOperationException>(
+                () => inventories.GetByIdAsync(Guid.NewGuid()));
+
+            Assert.Equal("Database connection deliberately blocked.", countFailure.Message);
+            Assert.Equal("Database connection deliberately blocked.", inventoryFailure.Message);
+            Assert.Equal(2, connections.Contexts.Count);
+            Assert.All(connections.Contexts, actual => Assert.Same(context, actual));
+        }
+
+        private sealed class CaptureAndRejectConnections : DbConnectionInterceptor
+        {
+            public List<DbContext?> Contexts { get; } = [];
+
+            public override ValueTask<InterceptionResult> ConnectionOpeningAsync(
+                DbConnection connection,
+                ConnectionEventData eventData,
+                InterceptionResult result,
+                CancellationToken cancellationToken = default)
+            {
+                Contexts.Add(eventData.Context);
+                throw new InvalidOperationException("Database connection deliberately blocked.");
+            }
         }
     }
 }

@@ -8,6 +8,15 @@ namespace StockFlow.Application.Abstractions.Persistence
             Guid inventoryId,
             CancellationToken cancellationToken = default);
 
+        /// <summary>
+        /// Loads a tracked inventory and its original concurrency token.
+        /// Returns null when the inventory does not exist.
+        /// The version is opaque to Application.
+        /// </summary>
+        Task<(InventoryEntity Inventory, string Version)?> GetByIdWithVersionAsync(
+            Guid inventoryId,
+            CancellationToken cancellationToken = default);
+
         Task<InventoryEntity?> GetByProductAndWarehouseAsync(
             Guid productId,
             Guid warehouseId,

@@ -101,6 +101,7 @@ namespace StockFlow.Infrastructure
             services.AddScoped<ITransferReadService, TransferReadService>();
             services.AddScoped<IStockReservationRepository, StockReservationRepository>();
             services.AddScoped<IStockReservationReadService, StockReservationReadService>();
+            services.AddScoped<IStockCountRepository, StockCountRepository>();
 
             return services;
         }

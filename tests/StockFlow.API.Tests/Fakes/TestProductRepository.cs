@@ -36,6 +36,17 @@ namespace StockFlow.API.Tests.Fakes
 
     public sealed class TestInventoryRepository : IInventoryRepository
     {
+        public string InventoryVersion { get; set; } = "1";
+
+        public async Task<(InventoryEntity Inventory, string Version)?> GetByIdWithVersionAsync(
+            Guid inventoryId,
+            CancellationToken cancellationToken = default)
+        {
+            var inventory = await GetByIdAsync(inventoryId, cancellationToken);
+            if (inventory is null) return null;
+            return (inventory, InventoryVersion);
+        }
+
         public Task<InventoryEntity?> GetByIdAsync(
             Guid inventoryId,
             CancellationToken cancellationToken = default)

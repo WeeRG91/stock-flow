@@ -19,6 +19,7 @@ namespace StockFlow.Infrastructure.Persistence
         public DbSet<Transfer> Transfers => Set<Transfer>();
         public DbSet<TransferReceipt> TransferReceipts => Set<TransferReceipt>();
         public DbSet<StockReservation> StockReservations => Set<StockReservation>();
+        public DbSet<StockCount> StockCounts => Set<StockCount>();
 
         public StockFlowDbContext(
             DbContextOptions<StockFlowDbContext> options)

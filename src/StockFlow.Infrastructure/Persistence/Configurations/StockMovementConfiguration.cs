@@ -22,6 +22,23 @@ namespace StockFlow.Infrastructure.Persistence.Configurations
                     OR ("Type" = 2 AND "QuantityChange" < 0)
                     OR ("Type" = 3)
                     """);
+
+                table.HasCheckConstraint(
+                    "CK_StockMovements_StockCountAttribution",
+                    """
+                    (
+                        "StockCountId" IS NULL
+                        AND "StockCountLineId" IS NULL
+                    )
+                    OR
+                    (
+                        "StockCountId" IS NOT NULL
+                        AND "StockCountLineId" IS NOT NULL
+                        AND "StockCountId" <> '00000000-0000-0000-0000-000000000000'::uuid
+                        AND "StockCountLineId" <> '00000000-0000-0000-0000-000000000000'::uuid
+                        AND "Type" = 3
+                    )
+                    """);
             });
 
             builder.HasKey(movement => movement.Id);
@@ -48,6 +65,31 @@ namespace StockFlow.Infrastructure.Persistence.Configurations
             builder.Property(movement => movement.OccurredAt)
                 .IsRequired()
                 .HasColumnType("timestamp with time zone");
+
+            builder.Property(movement => movement.StockCountId)
+                .IsRequired(false);
+
+            builder.Property(movement => movement.StockCountLineId)
+                .IsRequired(false);
+
+            builder.HasIndex(movement => movement.StockCountLineId)
+                .IsUnique()
+                .HasFilter("\"StockCountLineId\" IS NOT NULL")
+                .HasDatabaseName("IX_StockMovements_StockCountLineId");
+
+            builder.HasOne<StockCountLine>()
+                .WithMany()
+                .HasForeignKey(movement => new
+                {
+                    movement.StockCountId,
+                    movement.StockCountLineId,
+                    movement.InventoryId
+                })
+                .HasPrincipalKey(
+                    "StockCountId",
+                    nameof(StockCountLine.Id),
+                    nameof(StockCountLine.InventoryId))
+                .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasOne<InventoryEntity>()
                 .WithMany()

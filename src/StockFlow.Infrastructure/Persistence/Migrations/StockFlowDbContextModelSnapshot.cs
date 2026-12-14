@@ -345,6 +345,140 @@ namespace StockFlow.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("StockFlow.Domain.Entities.StockCount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("AppliedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("AppliedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ReviewReason")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SubmittedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("WarehouseCode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("WarehouseName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt", "Id");
+
+                    b.HasIndex("WarehouseId", "Status");
+
+                    b.ToTable("StockCounts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_StockCounts_ApplicationHistory", "(\r\n    \"Status\" <> 5\r\n    AND \"AppliedAt\" IS NULL\r\n    AND \"AppliedByUserId\" IS NULL\r\n)\r\nOR\r\n(\r\n    \"Status\" = 5\r\n    AND \"AppliedAt\" IS NOT NULL\r\n    AND \"AppliedByUserId\" IS NOT NULL\r\n    AND \"AppliedByUserId\" <> '00000000-0000-0000-0000-000000000000'::uuid\r\n    AND \"ReviewedAt\" IS NOT NULL\r\n    AND \"AppliedAt\" >= \"ReviewedAt\"\r\n)");
+
+                            t.HasCheckConstraint("CK_StockCounts_ReviewHistory", "(\r\n    \"Status\" IN (1, 2)\r\n    AND \"ReviewedAt\" IS NULL\r\n    AND \"ReviewedByUserId\" IS NULL\r\n    AND \"ReviewReason\" IS NULL\r\n)\r\nOR\r\n(\r\n    \"Status\" IN (3, 4, 5)\r\n    AND \"ReviewedAt\" IS NOT NULL\r\n    AND \"ReviewedByUserId\" IS NOT NULL\r\n    AND \"ReviewedByUserId\" <> '00000000-0000-0000-0000-000000000000'::uuid\r\n    AND \"ReviewReason\" IS NOT NULL\r\n    AND length(btrim(\"ReviewReason\")) > 0\r\n    AND \"SubmittedAt\" IS NOT NULL\r\n    AND \"SubmittedByUserId\" IS NOT NULL\r\n    AND \"ReviewedAt\" >= \"SubmittedAt\"\r\n    AND \"ReviewedByUserId\" <> \"SubmittedByUserId\"\r\n)");
+
+                            t.HasCheckConstraint("CK_StockCounts_Status_Valid", "\"Status\" IN (1, 2, 3, 4, 5)");
+
+                            t.HasCheckConstraint("CK_StockCounts_SubmissionHistory", "(\r\n    \"Status\" = 1\r\n    AND \"SubmittedAt\" IS NULL\r\n    AND \"SubmittedByUserId\" IS NULL\r\n)\r\nOR\r\n(\r\n    \"Status\" IN (2, 3, 4, 5)\r\n    AND \"SubmittedAt\" IS NOT NULL\r\n    AND \"SubmittedByUserId\" IS NOT NULL\r\n    AND \"SubmittedByUserId\" <> '00000000-0000-0000-0000-000000000000'::uuid\r\n    AND \"SubmittedAt\" >= \"CreatedAt\"\r\n)");
+                        });
+                });
+
+            modelBuilder.Entity("StockFlow.Domain.Entities.StockCountLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CapturedInventoryVersion")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("CapturedQuantityOnHand")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CountedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CountedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("CountedQuantity")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("InventoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ProductSku")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("StockCountId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InventoryId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("StockCountId", "InventoryId")
+                        .IsUnique();
+
+                    b.HasIndex("StockCountId", "ProductId")
+                        .IsUnique();
+
+                    b.ToTable("StockCountLines", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_StockCountLines_CapturedQuantity_NonNegative", "\"CapturedQuantityOnHand\" >= 0");
+
+                            t.HasCheckConstraint("CK_StockCountLines_CountedQuantity_NonNegative", "\"CountedQuantity\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("StockFlow.Domain.Entities.StockMovement", b =>
                 {
                     b.Property<Guid>("Id")
@@ -364,6 +498,12 @@ namespace StockFlow.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<Guid?>("StockCountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("StockCountLineId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Type")
                         .HasColumnType("integer");
 
@@ -371,9 +511,18 @@ namespace StockFlow.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("InventoryId");
 
+                    b.HasIndex("StockCountLineId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_StockMovements_StockCountLineId")
+                        .HasFilter("\"StockCountLineId\" IS NOT NULL");
+
+                    b.HasIndex("StockCountId", "StockCountLineId", "InventoryId");
+
                     b.ToTable("StockMovements", null, t =>
                         {
                             t.HasCheckConstraint("CK_StockMovements_QuantityChange_NonZero", "\"QuantityChange\" <> 0");
+
+                            t.HasCheckConstraint("CK_StockMovements_StockCountAttribution", "(\r\n    \"StockCountId\" IS NULL\r\n    AND \"StockCountLineId\" IS NULL\r\n)\r\nOR\r\n(\r\n    \"StockCountId\" IS NOT NULL\r\n    AND \"StockCountLineId\" IS NOT NULL\r\n    AND \"StockCountId\" <> '00000000-0000-0000-0000-000000000000'::uuid\r\n    AND \"StockCountLineId\" <> '00000000-0000-0000-0000-000000000000'::uuid\r\n    AND \"Type\" = 3\r\n)");
 
                             t.HasCheckConstraint("CK_StockMovements_TypeAndSign", "(\"Type\" = 1 AND \"QuantityChange\" > 0)\r\nOR (\"Type\" = 2 AND \"QuantityChange\" < 0)\r\nOR (\"Type\" = 3)");
                         });
@@ -758,6 +907,36 @@ namespace StockFlow.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("StockFlow.Domain.Entities.StockCount", b =>
+                {
+                    b.HasOne("StockFlow.Domain.Entities.Warehouse", null)
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("StockFlow.Domain.Entities.StockCountLine", b =>
+                {
+                    b.HasOne("StockFlow.Domain.Entities.Inventory", null)
+                        .WithMany()
+                        .HasForeignKey("InventoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("StockFlow.Domain.Entities.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("StockFlow.Domain.Entities.StockCount", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("StockCountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("StockFlow.Domain.Entities.StockMovement", b =>
                 {
                     b.HasOne("StockFlow.Domain.Entities.Inventory", null)
@@ -765,6 +944,12 @@ namespace StockFlow.Infrastructure.Persistence.Migrations
                         .HasForeignKey("InventoryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("StockFlow.Domain.Entities.StockCountLine", null)
+                        .WithMany()
+                        .HasForeignKey("StockCountId", "StockCountLineId", "InventoryId")
+                        .HasPrincipalKey("StockCountId", "Id", "InventoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("StockFlow.Domain.Entities.StockReservation", b =>
@@ -836,6 +1021,11 @@ namespace StockFlow.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("StockFlow.Domain.Entities.PurchaseOrder", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("StockFlow.Domain.Entities.StockCount", b =>
                 {
                     b.Navigation("Lines");
                 });

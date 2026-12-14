@@ -62,6 +62,14 @@ namespace StockFlow.Infrastructure.Tests
             Assert.Equal(
                 "GoodsReceiptLines",
                 model.FindEntityType(typeof(GoodsReceiptLine))!.GetTableName());
+
+            Assert.Equal(
+                "StockCounts",
+                model.FindEntityType(typeof(StockCount))!.GetTableName());
+
+            Assert.Equal(
+                "StockCountLines",
+                model.FindEntityType(typeof(StockCountLine))!.GetTableName());
         }
 
         [Fact]

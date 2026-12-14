@@ -211,6 +211,54 @@ namespace StockFlow.Domain.Entities
             QuantityOnHand = newQuantity;
         }
 
+        public void AdjustStock(
+            int quantityChange,
+            string reason,
+            DateTimeOffset occurredAt,
+            Guid? stockCountId = null,
+            Guid? stockCountLineId = null)
+        {
+            if (quantityChange == 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(quantityChange),
+                    "Adjustment quantity must not be zero.");
+            }
+
+            if (occurredAt == default || occurredAt.Offset != TimeSpan.Zero)
+            {
+                throw new ArgumentException(
+                    "Adjustment time must be a non-default UTC value.",
+                    nameof(occurredAt));
+            }
+
+            var newQuantityOnHand = checked(QuantityOnHand + quantityChange);
+
+            if (newQuantityOnHand < 0)
+            {
+                throw new InvalidOperationException(
+                    "An adjustment cannot make physical stock negative.");
+            }
+
+            if (newQuantityOnHand < QuantityReserved)
+            {
+                throw new InvalidOperationException(
+                    "An adjustment cannot reduce physical stock below reserved stock.");
+            }
+
+            var movement = new StockMovement(
+                Id,
+                quantityChange,
+                StockMovementType.Adjustment,
+                reason,
+                occurredAt,
+                stockCountId,
+                stockCountLineId);
+
+            _pendingMovements.Add(movement);
+            QuantityOnHand = newQuantityOnHand;
+        }
+
         public void AcknowledgePersistedMovements(
             IEnumerable<Guid> movementIds)
         {
