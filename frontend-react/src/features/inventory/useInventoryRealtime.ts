@@ -28,9 +28,12 @@ export function useInventoryRealtime() {
         queryClient.invalidateQueries({
           queryKey: ["stock-reservations"],
         }),
+        queryClient.invalidateQueries({
+          queryKey: ["stock-counts"],
+        }),
       ]).catch((error: unknown) => {
         console.warn(
-          "Couldn't refresh inventory and reservations after a notification.",
+          "Couldn't refresh inventory, reservations, and stock counts after a notification.",
           error,
         );
       });

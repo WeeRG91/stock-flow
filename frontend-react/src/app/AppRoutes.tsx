@@ -17,6 +17,8 @@ import { ProductDetailsPage } from "@/features/products/ProductDetailsPage";
 import { WarehouseDetailsPage } from "@/features/warehouses/WarehouseDetailsPage";
 import { StockReservationsPage } from "@/features/stock-reservations/StockReservationsPage";
 import { StockReservationDetailsPage } from "@/features/stock-reservations/StockReservationDetailsPage";
+import { StockCountsPage } from "@/features/stock-count/StockCountsPage";
+import { StockCountDetailsPage } from "@/features/stock-count/StockCountDetailsPage";
 
 export function AppRoutes() {
   return (
@@ -48,6 +50,8 @@ export function AppRoutes() {
           path="/stock-reservations/:id"
           element={<StockReservationDetailsPage />}
         />
+        <Route path="/stock-counts" element={<StockCountsPage />} />
+        <Route path="/stock-counts/:id" element={<StockCountDetailsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

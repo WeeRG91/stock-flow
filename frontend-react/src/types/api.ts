@@ -407,3 +407,133 @@ export interface CreateStockReservationResult {
 export interface StockReservationVersionRequest {
   expectedVersion: string;
 }
+
+export type StockCountStatus = 1 | 2 | 3 | 4 | 5;
+
+export interface StockCountSummaryDto {
+  id: string;
+  warehouseId: string;
+  warehouseCode: string;
+  warehouseName: string;
+  reference: string;
+  status: StockCountStatus;
+  createdAt: string;
+  lineCount: number;
+}
+
+export interface GetStockCountsResult {
+  items: StockCountSummaryDto[];
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
+}
+
+export interface StockCountLineDto {
+  id: string;
+  inventoryId: string;
+  productId: string;
+  productSku: string;
+  productName: string;
+  capturedQuantityOnHand: number;
+  countedQuantity: number;
+  variance: number;
+  capturedInventoryVersion: string;
+  countedAt: string;
+  countedByUserId: string;
+  notes: string;
+  stockMovementId: string | null;
+}
+
+export interface StockCountDetailsDto {
+  id: string;
+  warehouseId: string;
+  warehouseCode: string;
+  warehouseName: string;
+  reference: string;
+  status: StockCountStatus;
+  createdAt: string;
+  createdByUserId: string;
+  submittedAt: string | null;
+  submittedByUserId: string | null;
+  reviewedAt: string | null;
+  reviewedByUserId: string | null;
+  reviewReason: string | null;
+  appliedAt: string | null;
+  appliedByUserId: string | null;
+  version: string;
+  lines: StockCountLineDto[];
+}
+
+export interface CreateStockCountRequest {
+  warehouseId: string;
+  reference: string;
+}
+
+export interface AddStockCountLineRequest {
+  expectedVersion: string;
+  inventoryId: string;
+  expectedInventoryVersion: string;
+  countedQuantity: number;
+  notes: string;
+}
+
+export interface StockCountVersionRequest {
+  expectedVersion: string;
+}
+
+export interface ReviewStockCountRequest {
+  expectedVersion: string;
+  reason: string;
+}
+
+export interface CreateStockCountResult {
+  stockCountId: string;
+  warehouseId: string;
+  reference: string;
+  status: StockCountStatus;
+  createdAt: string;
+  createdByUserId: string;
+}
+
+export interface GetStockCountInventorySnapshotResult {
+  stockCountId: string;
+  stockCountVersion: string;
+  inventoryId: string;
+  productId: string;
+  productSku: string;
+  productName: string;
+  warehouseId: string;
+  quantityOnHand: number;
+  quantityReserved: number;
+  inventoryVersion: string;
+}
+
+export interface AddStockCountLineResult {
+  stockCountId: string;
+  stockCountLineId: string;
+  inventoryId: string;
+  capturedQuantityOnHand: number;
+  countedQuantity: number;
+  variance: number;
+  capturedInventoryVersion: string;
+  countedAt: string;
+  countedByUserId: string;
+}
+
+export interface AppliedStockCountLineResult {
+  stockCountLineId: string;
+  inventoryId: string;
+  quantityChange: number;
+  quantityOnHand: number;
+  quantityReserved: number;
+  quantityAvailable: number;
+  stockMovementId: string | null;
+}
+
+export interface ApplyStockCountResult {
+  stockCountId: string;
+  status: StockCountStatus;
+  appliedAt: string;
+  appliedByUserId: string;
+  lines: AppliedStockCountLineResult[];
+}

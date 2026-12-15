@@ -20,7 +20,12 @@ type Capability =
   | "Transfers.Dispatch"
   | "Transfers.Receive"
   | "StockReservations.Manage"
-  | "StockReservations.Fulfill";
+  | "StockReservations.Fulfill"
+  | "StockCounts.Read"
+  | "StockCounts.Manage"
+  | "StockCounts.Submit"
+  | "StockCounts.Review"
+  | "StockCounts.Apply";
 
 export function usePermissions() {
   const { user } = useOutletContext<AuthenticatedOutletContext>();

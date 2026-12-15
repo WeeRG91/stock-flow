@@ -8,6 +8,8 @@ using StockFlow.Infrastructure.StockReservations;
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using StockFlow.Application.StockCounts;
+using StockFlow.Infrastructure.StockCounts;
 
 namespace StockFlow.Infrastructure.Tests
 {
@@ -66,6 +68,12 @@ namespace StockFlow.Infrastructure.Tests
                 firstScope.ServiceProvider.GetRequiredService<IStockCountRepository>());
             Assert.NotSame(stockCounts,
                 secondScope.ServiceProvider.GetRequiredService<IStockCountRepository>());
+            var countReader = firstScope.ServiceProvider.GetRequiredService<IStockCountReadService>();
+            Assert.IsType<StockCountReadService>(countReader);
+            Assert.Same(countReader,
+                firstScope.ServiceProvider.GetRequiredService<IStockCountReadService>());
+            Assert.NotSame(countReader,
+                secondScope.ServiceProvider.GetRequiredService<IStockCountReadService>());
             var reservationReader = firstScope.ServiceProvider.GetRequiredService<IStockReservationReadService>();
             Assert.IsType<StockReservationReadService>(reservationReader);
             Assert.Same(reservationReader,
@@ -135,15 +143,19 @@ namespace StockFlow.Infrastructure.Tests
             var context = scope.ServiceProvider.GetRequiredService<StockFlowDbContext>();
             var counts = scope.ServiceProvider.GetRequiredService<IStockCountRepository>();
             var inventories = scope.ServiceProvider.GetRequiredService<IInventoryRepository>();
+            var reader = scope.ServiceProvider.GetRequiredService<IStockCountReadService>();
 
             var countFailure = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => counts.GetByIdAsync(Guid.NewGuid()));
             var inventoryFailure = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => inventories.GetByIdAsync(Guid.NewGuid()));
+            var readerFailure = await Assert.ThrowsAsync<InvalidOperationException>(
+                () => reader.GetPageAsync(1, 20, null, null, null));
 
             Assert.Equal("Database connection deliberately blocked.", countFailure.Message);
             Assert.Equal("Database connection deliberately blocked.", inventoryFailure.Message);
-            Assert.Equal(2, connections.Contexts.Count);
+            Assert.Equal("Database connection deliberately blocked.", readerFailure.Message);
+            Assert.Equal(3, connections.Contexts.Count);
             Assert.All(connections.Contexts, actual => Assert.Same(context, actual));
         }
 

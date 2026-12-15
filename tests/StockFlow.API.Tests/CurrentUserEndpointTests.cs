@@ -20,7 +20,8 @@ public class CurrentUserEndpointTests
         StockFlowPolicies.InventoryRead,
         StockFlowPolicies.SuppliersRead,
         StockFlowPolicies.PurchaseOrdersRead,
-        StockFlowPolicies.TransfersRead
+        StockFlowPolicies.TransfersRead,
+        StockFlowPolicies.StockCountsRead
     ];
 
     public static IEnumerable<object[]> CapabilityCases()
@@ -32,6 +33,10 @@ public class CurrentUserEndpointTests
                 .Append(StockFlowPolicies.InventoryReceive)
                 .Append(StockFlowPolicies.SuppliersManage)
                 .Append(StockFlowPolicies.BackgroundJobsManage)
+                .Append(StockFlowPolicies.StockCountsManage)
+                .Append(StockFlowPolicies.StockCountsSubmit)
+                .Append(StockFlowPolicies.StockCountsReview)
+                .Append(StockFlowPolicies.StockCountsApply)
                 .Append(StockFlowPolicies.PurchaseOrdersManage)
                 .Append(StockFlowPolicies.PurchaseOrdersApprove)
                 .Append(StockFlowPolicies.TransfersManage)
@@ -46,6 +51,10 @@ public class CurrentUserEndpointTests
         [
             new[] { StockFlowRoles.InventoryManager },
             ReadCapabilities
+                .Append(StockFlowPolicies.StockCountsManage)
+                .Append(StockFlowPolicies.StockCountsSubmit)
+                .Append(StockFlowPolicies.StockCountsReview)
+                .Append(StockFlowPolicies.StockCountsApply)
                 .Append(StockFlowPolicies.InventoryReceive)
                 .Append(StockFlowPolicies.TransfersManage)
                 .Append(StockFlowPolicies.TransfersDispatch)
@@ -59,6 +68,8 @@ public class CurrentUserEndpointTests
         [
             new[] { StockFlowRoles.WarehouseStaff },
             ReadCapabilities
+                .Append(StockFlowPolicies.StockCountsManage)
+                .Append(StockFlowPolicies.StockCountsSubmit)
                 .Append(StockFlowPolicies.InventoryReceive)
                 .Append(StockFlowPolicies.TransfersManage)
                 .Append(StockFlowPolicies.TransfersDispatch)
@@ -174,7 +185,9 @@ public class CurrentUserEndpointTests
                 .Append(StockFlowPolicies.TransfersDispatch)
                 .Append(StockFlowPolicies.TransfersReceive)
                 .Append(StockFlowPolicies.StockReservationsManage)
-                .Append(StockFlowPolicies.StockReservationsFulfill),
+                .Append(StockFlowPolicies.StockReservationsFulfill)
+                .Append(StockFlowPolicies.StockCountsManage)
+                .Append(StockFlowPolicies.StockCountsSubmit),
             body.Capabilities);
     }
 

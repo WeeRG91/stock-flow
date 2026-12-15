@@ -24,6 +24,7 @@ export function AppLayout({ children, user }: AppLayoutProps) {
   );
   const canReadTransfers = user.capabilities.includes("Transfers.Read");
   const canReadStockReservations = user.capabilities.includes("Inventory.Read");
+  const canReadStockCounts = user.capabilities.includes("StockCounts.Read");
   const transferUserId = canReadTransfers ? user.id : "";
   useTransferRealtime(transferUserId);
   const purchasingUserId = canReadPurchaseOrders ? user.id : "";
@@ -95,6 +96,7 @@ export function AppLayout({ children, user }: AppLayoutProps) {
                 canReadPurchaseOrders={canReadPurchaseOrders}
                 canReadTransfers={canReadTransfers}
                 canReadStockReservations={canReadStockReservations}
+                canReadStockCounts={canReadStockCounts}
                 unreadPurchasingCount={inbox.data?.unreadCount ?? 0}
                 onNavigate={() => setNavigationOpen(false)}
               />

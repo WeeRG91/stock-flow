@@ -21,6 +21,11 @@ const navigationItems = [
     icon: Bell,
   },
   {
+    to: "/stock-counts",
+    label: "Stock counts",
+    icon: ClipboardList,
+  },
+  {
     to: "/stock-reservations",
     label: "Stock reservations",
     icon: ClipboardList,
@@ -34,12 +39,14 @@ export function AppNavigation({
   canReadPurchaseOrders,
   canReadTransfers,
   canReadStockReservations,
+  canReadStockCounts,
   unreadPurchasingCount,
   onNavigate,
 }: {
   canReadPurchaseOrders: boolean;
   canReadTransfers: boolean;
   canReadStockReservations: boolean;
+  canReadStockCounts: boolean;
   unreadPurchasingCount: number;
   onNavigate?: () => void;
 }) {
@@ -54,6 +61,10 @@ export function AppNavigation({
 
     if (to === "/stock-reservations") {
       return canReadStockReservations;
+    }
+
+    if (to === "/stock-counts") {
+      return canReadStockCounts;
     }
 
     return true;

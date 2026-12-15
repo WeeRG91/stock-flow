@@ -40,7 +40,12 @@ public class AuthorizationPolicyTests
         StockFlowPolicies.PurchaseOrdersManage,
         StockFlowPolicies.PurchaseOrdersApprove,
         StockFlowPolicies.StockReservationsManage,
-        StockFlowPolicies.StockReservationsFulfill
+        StockFlowPolicies.StockReservationsFulfill,
+        StockFlowPolicies.StockCountsRead,
+        StockFlowPolicies.StockCountsManage,
+        StockFlowPolicies.StockCountsSubmit,
+        StockFlowPolicies.StockCountsReview,
+        StockFlowPolicies.StockCountsApply
     ];
 
     public static IEnumerable<object[]> RoleMatrix()
@@ -65,6 +70,12 @@ public class AuthorizationPolicyTests
             yield return [role, StockFlowPolicies.StockReservationsFulfill, receive];
             yield return [role, StockFlowPolicies.SuppliersManage, manageSuppliers];
             yield return [role, StockFlowPolicies.BackgroundJobsManage, manageJobs];
+            var reviewCounts = role is StockFlowRoles.Administrator or StockFlowRoles.InventoryManager;
+            yield return [role, StockFlowPolicies.StockCountsRead, true];
+            yield return [role, StockFlowPolicies.StockCountsManage, receive];
+            yield return [role, StockFlowPolicies.StockCountsSubmit, receive];
+            yield return [role, StockFlowPolicies.StockCountsReview, reviewCounts];
+            yield return [role, StockFlowPolicies.StockCountsApply, reviewCounts];
         }
     }
 

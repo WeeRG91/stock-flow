@@ -138,6 +138,11 @@ namespace StockFlow.API.Controllers
                 StockFlowPolicies.TransfersRead,
                 StockFlowPolicies.StockReservationsManage,
                 StockFlowPolicies.StockReservationsFulfill,
+                StockFlowPolicies.StockCountsRead,
+                StockFlowPolicies.StockCountsManage,
+                StockFlowPolicies.StockCountsSubmit,
+                StockFlowPolicies.StockCountsReview,
+                StockFlowPolicies.StockCountsApply,
             };
 
             var capabilities = new List<string>();

@@ -141,6 +141,46 @@ namespace StockFlow.API.Authorization
                         StockFlowRoles.Administrator,
                         StockFlowRoles.InventoryManager,
                         StockFlowRoles.WarehouseStaff));
+
+                options.AddPolicy(
+                    StockFlowPolicies.StockCountsRead,
+                    policy => policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(readRoles));
+
+                options.AddPolicy(
+                    StockFlowPolicies.StockCountsManage,
+                    policy => policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(
+                            StockFlowRoles.Administrator,
+                            StockFlowRoles.InventoryManager,
+                            StockFlowRoles.WarehouseStaff));
+
+                options.AddPolicy(
+                    StockFlowPolicies.StockCountsSubmit,
+                    policy => policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(
+                            StockFlowRoles.Administrator,
+                            StockFlowRoles.InventoryManager,
+                            StockFlowRoles.WarehouseStaff));
+
+                options.AddPolicy(
+                    StockFlowPolicies.StockCountsReview,
+                    policy => policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(
+                            StockFlowRoles.Administrator,
+                            StockFlowRoles.InventoryManager));
+
+                options.AddPolicy(
+                    StockFlowPolicies.StockCountsApply,
+                    policy => policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(
+                            StockFlowRoles.Administrator,
+                            StockFlowRoles.InventoryManager));
             });
 
             return services;

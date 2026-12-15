@@ -90,6 +90,11 @@ namespace StockFlow.API.Errors
                     "Stock reservation conflict",
                     reservationConflict.Message),
 
+                StockCountConflictException stockCountConflict => (
+                    StatusCodes.Status409Conflict,
+                    "Stock count conflict",
+                    stockCountConflict.Message),
+
                 _ => (
                     StatusCodes.Status500InternalServerError,
                     "Internal server error",

@@ -13,6 +13,7 @@ using StockFlow.Application.Products.GetProducts;
 using StockFlow.Application.PurchaseOrders;
 using StockFlow.Application.PurchaseOrders.MonitorOverduePurchaseOrders;
 using StockFlow.Application.PurchasingNotifications;
+using StockFlow.Application.StockCounts;
 using StockFlow.Application.StockReservations;
 using StockFlow.Application.Suppliers;
 using StockFlow.Application.Transfers;
@@ -24,6 +25,7 @@ using StockFlow.Infrastructure.Persistence;
 using StockFlow.Infrastructure.Persistence.Repositories;
 using StockFlow.Infrastructure.Products.GetProducts;
 using StockFlow.Infrastructure.Purchasing;
+using StockFlow.Infrastructure.StockCounts;
 using StockFlow.Infrastructure.StockReservations;
 using StockFlow.Infrastructure.Suppliers;
 using StockFlow.Infrastructure.Time;
@@ -102,6 +104,7 @@ namespace StockFlow.Infrastructure
             services.AddScoped<IStockReservationRepository, StockReservationRepository>();
             services.AddScoped<IStockReservationReadService, StockReservationReadService>();
             services.AddScoped<IStockCountRepository, StockCountRepository>();
+            services.AddScoped<IStockCountReadService, StockCountReadService>();
 
             return services;
         }

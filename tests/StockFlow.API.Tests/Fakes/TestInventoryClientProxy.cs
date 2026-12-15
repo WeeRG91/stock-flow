@@ -9,12 +9,14 @@ namespace StockFlow.API.Tests.Fakes
         public object?[]? LastArguments { get; private set; }
 
         public Exception? SendException { get; set; }
+        public Action? OnSend { get; set; }
 
         public Task SendCoreAsync(
             string method,
             object?[] args,
             CancellationToken cancellationToken = default)
         {
+            OnSend?.Invoke();
             SendCallCount++;
             LastMethod = method;
             LastArguments = args;

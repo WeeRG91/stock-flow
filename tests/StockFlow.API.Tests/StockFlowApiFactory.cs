@@ -13,6 +13,7 @@ using StockFlow.Application.Inventory.GetInventory;
 using StockFlow.Application.Products.GetProducts;
 using StockFlow.Application.Suppliers;
 using StockFlow.Application.StockReservations;
+using StockFlow.Application.StockCounts;
 using StockFlow.Application.Warehouses.GetWarehouses;
 using StockFlow.Domain.Entities;
 
@@ -32,6 +33,8 @@ namespace StockFlow.API.Tests
         public TestSupplierRepository Suppliers { get; } = new();
         public TestStockReservationRepository Reservations { get; } = new();
         public TestStockReservationReadService ReservationReader { get; } = new();
+        public TestStockCountReadService StockCountReader { get; } = new();
+        public TestStockCountRepository StockCounts { get; } = new();
         public TestProductReadService ProductReader { get; } = new();
         public TestWarehouseReadService WarehouseReader { get; } = new();
         public TestInventoryReadService InventoryReader { get; } = new();
@@ -83,6 +86,8 @@ namespace StockFlow.API.Tests
                 services.RemoveAll<ISupplierRepository>();
                 services.RemoveAll<IStockReservationRepository>();
                 services.RemoveAll<IStockReservationReadService>();
+                services.RemoveAll<IStockCountReadService>();
+                services.RemoveAll<IStockCountRepository>();
                 services.RemoveAll<IClock>();
                 services.RemoveAll<IProductReadService>();
                 services.RemoveAll<IWarehouseReadService>();
@@ -96,6 +101,8 @@ namespace StockFlow.API.Tests
                 services.AddSingleton<ISupplierRepository>(Suppliers);
                 services.AddSingleton<IStockReservationRepository>(Reservations);
                 services.AddSingleton<IStockReservationReadService>(ReservationReader);
+                services.AddSingleton<IStockCountReadService>(StockCountReader);
+                services.AddSingleton<IStockCountRepository>(StockCounts);
                 services.AddSingleton<IClock>(
                     new FixedClock(OccurredAt));
                 services.AddSingleton<IProductReadService>(ProductReader);
