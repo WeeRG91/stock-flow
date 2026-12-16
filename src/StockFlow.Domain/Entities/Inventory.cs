@@ -104,7 +104,9 @@ namespace StockFlow.Domain.Entities
         public void ConsumeReservedStock(
             int quantity,
             string reason,
-            DateTimeOffset occurredAt)
+            DateTimeOffset occurredAt,
+            Guid? actorUserId = null,
+            Guid? stockReservationId = null)
         {
             if (quantity <= 0)
             {
@@ -134,7 +136,9 @@ namespace StockFlow.Domain.Entities
                 -quantity,
                 StockMovementType.Removal,
                 reason,
-                occurredAt);
+                occurredAt,
+                actorUserId: actorUserId,
+                stockReservationId: stockReservationId);
 
             _pendingMovements.Add(movement);
             QuantityOnHand = newQuantityOnHand;
@@ -144,7 +148,10 @@ namespace StockFlow.Domain.Entities
         public void ReceiveStock(
             int quantity,
             string reason,
-            DateTimeOffset occurredAt)
+            DateTimeOffset occurredAt,
+            Guid? actorUserId = null,
+            Guid? goodsReceiptId = null,
+            Guid? transferReceiptId = null)
         {
             if (quantity <= 0)
             {
@@ -167,7 +174,10 @@ namespace StockFlow.Domain.Entities
                 quantity,
                 StockMovementType.Receipt,
                 reason,
-                occurredAt);
+                occurredAt,
+                actorUserId: actorUserId,
+                goodsReceiptId: goodsReceiptId,
+                transferReceiptId: transferReceiptId);
 
             _pendingMovements.Add(movement);
             QuantityOnHand = newQuantity;
@@ -176,7 +186,9 @@ namespace StockFlow.Domain.Entities
         public void RemoveStock(
             int quantity,
             string reason,
-            DateTimeOffset occurredAt)
+            DateTimeOffset occurredAt,
+            Guid? actorUserId = null,
+            Guid? transferId = null)
         {
             if (quantity <= 0)
             {
@@ -205,7 +217,9 @@ namespace StockFlow.Domain.Entities
                 -quantity,
                 StockMovementType.Removal,
                 reason,
-                occurredAt);
+                occurredAt,
+                actorUserId: actorUserId,
+                transferId: transferId);
 
             _pendingMovements.Add(movement);
             QuantityOnHand = newQuantity;
@@ -216,7 +230,8 @@ namespace StockFlow.Domain.Entities
             string reason,
             DateTimeOffset occurredAt,
             Guid? stockCountId = null,
-            Guid? stockCountLineId = null)
+            Guid? stockCountLineId = null,
+            Guid? actorUserId = null)
         {
             if (quantityChange == 0)
             {
@@ -253,7 +268,8 @@ namespace StockFlow.Domain.Entities
                 reason,
                 occurredAt,
                 stockCountId,
-                stockCountLineId);
+                stockCountLineId,
+                actorUserId: actorUserId);
 
             _pendingMovements.Add(movement);
             QuantityOnHand = newQuantityOnHand;

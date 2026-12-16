@@ -7,6 +7,7 @@ import {
   Package,
   Truck,
   Warehouse,
+  History,
 } from "lucide-react";
 import { NavLink } from "react-router";
 
@@ -33,6 +34,11 @@ const navigationItems = [
   { to: "/suppliers", label: "Suppliers", icon: Truck },
   { to: "/warehouses", label: "Warehouses", icon: Warehouse },
   { to: "/transfers", label: "Warehouse transfers", icon: ArrowLeftRight },
+  {
+    to: "/warehouse-audit",
+    label: "Warehouse audit",
+    icon: History,
+  },
 ];
 
 export function AppNavigation({
@@ -40,6 +46,7 @@ export function AppNavigation({
   canReadTransfers,
   canReadStockReservations,
   canReadStockCounts,
+  canReadWarehouseAudit,
   unreadPurchasingCount,
   onNavigate,
 }: {
@@ -47,6 +54,7 @@ export function AppNavigation({
   canReadTransfers: boolean;
   canReadStockReservations: boolean;
   canReadStockCounts: boolean;
+  canReadWarehouseAudit: boolean;
   unreadPurchasingCount: number;
   onNavigate?: () => void;
 }) {
@@ -65,6 +73,10 @@ export function AppNavigation({
 
     if (to === "/stock-counts") {
       return canReadStockCounts;
+    }
+
+    if (to === "/warehouse-audit") {
+      return canReadWarehouseAudit;
     }
 
     return true;

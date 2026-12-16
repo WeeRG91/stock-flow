@@ -78,6 +78,7 @@ namespace StockFlow.API.Tests
             Assert.Equal(10, movement.QuantityChange);
             Assert.Equal(StockMovementType.Receipt, movement.Type);
             Assert.Equal(factory.OccurredAt, movement.OccurredAt);
+            Assert.Equal(factory.User.Id, movement.ActorUserId);
         }
 
         [Theory]

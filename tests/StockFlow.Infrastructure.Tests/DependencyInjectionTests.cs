@@ -10,6 +10,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using StockFlow.Application.StockCounts;
 using StockFlow.Infrastructure.StockCounts;
+using StockFlow.Application.Inventory.GetInventoryMovements;
+using StockFlow.Infrastructure.Inventory.GetInventoryMovements;
+using StockFlow.Application.Inventory.Reconciliation;
+using StockFlow.Infrastructure.Inventory.Reconciliation;
 
 namespace StockFlow.Infrastructure.Tests
 {
@@ -68,6 +72,24 @@ namespace StockFlow.Infrastructure.Tests
                 firstScope.ServiceProvider.GetRequiredService<IStockCountRepository>());
             Assert.NotSame(stockCounts,
                 secondScope.ServiceProvider.GetRequiredService<IStockCountRepository>());
+            var movementReader = firstScope.ServiceProvider.GetRequiredService<IInventoryMovementReadService>();
+            Assert.IsType<InventoryMovementReadService>(movementReader);
+            Assert.Same(movementReader,
+                firstScope.ServiceProvider.GetRequiredService<IInventoryMovementReadService>());
+            Assert.NotSame(movementReader,
+                secondScope.ServiceProvider.GetRequiredService<IInventoryMovementReadService>());
+            var reconciliationReader = firstScope.ServiceProvider.GetRequiredService<IInventoryReconciliationReadService>();
+            Assert.IsType<InventoryReconciliationReadService>(reconciliationReader);
+            Assert.Same(reconciliationReader,
+                firstScope.ServiceProvider.GetRequiredService<IInventoryReconciliationReadService>());
+            Assert.NotSame(reconciliationReader,
+                secondScope.ServiceProvider.GetRequiredService<IInventoryReconciliationReadService>());
+            var outstandingReader = firstScope.ServiceProvider.GetRequiredService<IOutstandingTransferReadService>();
+            Assert.IsType<OutstandingTransferReadService>(outstandingReader);
+            Assert.Same(outstandingReader,
+                firstScope.ServiceProvider.GetRequiredService<IOutstandingTransferReadService>());
+            Assert.NotSame(outstandingReader,
+                secondScope.ServiceProvider.GetRequiredService<IOutstandingTransferReadService>());
             var countReader = firstScope.ServiceProvider.GetRequiredService<IStockCountReadService>();
             Assert.IsType<StockCountReadService>(countReader);
             Assert.Same(countReader,

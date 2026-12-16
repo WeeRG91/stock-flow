@@ -47,8 +47,8 @@ namespace StockFlow.Application.StockCounts.ApplyStockCount
         }
 
         public async Task<ApplyStockCountResult> HandleAsync(
-    ApplyStockCountCommand command,
-    CancellationToken cancellationToken = default)
+            ApplyStockCountCommand command,
+            CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(command);
             cancellationToken.ThrowIfCancellationRequested();
@@ -121,7 +121,8 @@ namespace StockFlow.Application.StockCounts.ApplyStockCount
                         $"Physical stock count {stockCount.Id}, observation {line.Id}.",
                         appliedAt,
                         stockCount.Id,
-                        line.Id);
+                        line.Id,
+                        actorUserId: userId.Value);
 
                     movementId = inventory.PendingMovements.Single().Id;
                 }

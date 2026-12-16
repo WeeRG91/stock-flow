@@ -38,6 +38,13 @@ public sealed class FulfillStockReservationCommandHandlerTests
         Assert.Equal(StockMovementType.Removal, movement.Type);
         Assert.Equal(f.Inventory.Id, movement.InventoryId);
         Assert.Equal(f.Reservation.FulfilledAt, movement.OccurredAt);
+        Assert.Equal(f.Reservation.FulfilledByUserId, movement.ActorUserId);
+        Assert.Equal(f.Reservation.Id, movement.StockReservationId);
+        Assert.Null(movement.TransferId);
+        Assert.Null(movement.TransferReceiptId);
+        Assert.Null(movement.GoodsReceiptId);
+        Assert.Equal(f.User.UserId, movement.ActorUserId);
+        Assert.NotEqual(originalCreator, movement.ActorUserId);
         Assert.Contains(f.Reservation.Id.ToString(), movement.Reason);
         Assert.Same(f.Reservation, f.Reservations.LastSavedReservation);
         Assert.Same(f.Inventory, f.Reservations.LastSavedInventory);
@@ -48,6 +55,26 @@ public sealed class FulfillStockReservationCommandHandlerTests
         Assert.Equal(1, f.Reservations.FulfillmentSaveCallCount);
         Assert.Equal(0, f.Reservations.SaveCallCount);
         Assert.Equal(0, f.Inventories.SaveCallCount);
+    }
+
+    [Fact]
+    public async Task Fulfill_RepeatedAttemptCannotReplaceOriginalMovementActor()
+    {
+        var f = new Fixture();
+        await f.Handler.HandleAsync(f.Command);
+        var movement = Assert.Single(f.Inventory.PendingMovements);
+        var originalActor = f.Reservation.FulfilledByUserId;
+        f.User.UserId = Guid.NewGuid();
+
+        await Assert.ThrowsAsync<StockReservationConflictException>(() => f.Handler.HandleAsync(f.Command));
+
+        Assert.Same(movement, Assert.Single(f.Inventory.PendingMovements));
+        Assert.Equal(originalActor, movement.ActorUserId);
+        Assert.Equal(f.Reservation.Id, movement.StockReservationId);
+        Assert.Equal(originalActor, f.Reservation.FulfilledByUserId);
+        Assert.NotEqual(f.User.UserId, movement.ActorUserId);
+        Assert.Equal(1, f.Reservations.FulfillmentSaveCallCount);
+        Assert.Single(f.Notifier.Notifications);
     }
 
     [Fact]

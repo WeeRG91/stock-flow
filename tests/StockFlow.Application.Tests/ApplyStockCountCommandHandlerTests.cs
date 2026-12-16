@@ -98,6 +98,8 @@ public sealed class ApplyStockCountCommandHandlerTests
 
         Assert.Equal(StockCountStatus.Applied, result.Status);
         Assert.Equal(3, f.Counts.LastApplicationInventories.Count);
+        Assert.Equal(f.User.UserId, result.AppliedByUserId);
+        Assert.Equal(f.User.UserId, f.Count.AppliedByUserId);
         Assert.Equal(3, f.Inventories.GetCallCount);
         Assert.Empty(f.Counts.LastApplicationMovements);
         Assert.All(result.Lines, line =>
@@ -445,6 +447,8 @@ public sealed class ApplyStockCountCommandHandlerTests
 
         Assert.Equal(f.User.UserId, result.AppliedByUserId);
         Assert.Equal(StockCountStatus.Applied, result.Status);
+        Assert.All(f.Counts.LastApplicationMovements, movement =>
+            Assert.Equal(f.User.UserId, movement.ActorUserId));
         f.AssertOneApplicationCommitAndNotification();
     }
 
@@ -457,6 +461,8 @@ public sealed class ApplyStockCountCommandHandlerTests
         Assert.Equal(f.Count.Id, movement.StockCountId);
         Assert.Equal(line.Id, movement.StockCountLineId);
         Assert.Equal(f.Count.AppliedAt, movement.OccurredAt);
+        Assert.Equal(f.Count.AppliedByUserId, movement.ActorUserId);
+        Assert.Equal(f.User.UserId, movement.ActorUserId);
         Assert.Contains(f.Count.Id.ToString(), movement.Reason);
         Assert.Contains(line.Id.ToString(), movement.Reason);
     }

@@ -90,6 +90,12 @@ public sealed class DispatchTransferCommandHandlerTests
         Assert.Equal(StockMovementType.Removal, movement.Type);
         Assert.Equal(fixture.SourceInventory.Id, movement.InventoryId);
         Assert.Equal(fixture.Clock.UtcNow, movement.OccurredAt);
+        Assert.Equal(fixture.Transfer.DispatchedByUserId, movement.ActorUserId);
+        Assert.Equal(fixture.Transfer.Id, movement.TransferId);
+        Assert.Null(movement.TransferReceiptId);
+        Assert.Null(movement.GoodsReceiptId);
+        Assert.Null(movement.StockReservationId);
+        Assert.Equal(fixture.User.UserId, movement.ActorUserId);
         Assert.Contains(fixture.Transfer.Id.ToString(), movement.Reason);
         Assert.Equal(7, fixture.DestinationInventory.QuantityOnHand);
         Assert.Empty(fixture.DestinationInventory.PendingMovements);
@@ -105,6 +111,49 @@ public sealed class DispatchTransferCommandHandlerTests
         Assert.Equal(cancellation.Token, fixture.TransferNotifier.LastToken);
         Assert.Equal(cancellation.Token, fixture.InventoryNotifier.LastCancellationToken);
         AssertNoSeparateSaves(fixture);
+    }
+
+    [Fact]
+    public async Task HandleAsync_AllDispatchMovementsRecordTheDispatchingEmployee()
+    {
+        var fixture = new Fixture();
+        var product = new Product("Desk", "DESK-ACTOR");
+        fixture.Products.Add(product);
+        fixture.Transfer.AddLine(product.Id, product.Sku, product.Name, 3);
+        fixture.Inventories.Add(Fixture.Stock(product.Id, fixture.Source.Id, 5));
+
+        await fixture.Handler.HandleAsync(fixture.Command);
+
+        Assert.Equal(2, fixture.Transfers.LastDispatchInventories.Count);
+        Assert.All(fixture.Transfers.LastDispatchInventories, inventory =>
+        {
+            var movement = Assert.Single(inventory.PendingMovements);
+            Assert.Equal(fixture.Transfer.DispatchedByUserId, movement.ActorUserId);
+            Assert.Equal(fixture.Transfer.Id, movement.TransferId);
+            Assert.Equal(fixture.User.UserId, movement.ActorUserId);
+            Assert.Equal(fixture.Transfer.DispatchedAt, movement.OccurredAt);
+            Assert.Equal(StockMovementType.Removal, movement.Type);
+        });
+    }
+
+    [Fact]
+    public async Task HandleAsync_RepeatedDispatchPreservesOriginalMovementAndSource()
+    {
+        var fixture = new Fixture();
+        await fixture.Handler.HandleAsync(fixture.Command);
+        var movement = Assert.Single(fixture.SourceInventory.PendingMovements);
+        var actor = movement.ActorUserId;
+        var quantity = fixture.SourceInventory.QuantityOnHand;
+        fixture.User.UserId = Guid.NewGuid();
+
+        await Assert.ThrowsAsync<BusinessRuleException>(() => fixture.Handler.HandleAsync(fixture.Command));
+
+        Assert.Same(movement, Assert.Single(fixture.SourceInventory.PendingMovements));
+        Assert.Equal(fixture.Transfer.Id, movement.TransferId);
+        Assert.Equal(actor, movement.ActorUserId);
+        Assert.Equal(quantity, fixture.SourceInventory.QuantityOnHand);
+        Assert.Equal(1, fixture.Transfers.DispatchSaveCallCount);
+        Assert.Single(fixture.InventoryNotifier.Notifications);
     }
 
     [Fact]
@@ -360,7 +409,8 @@ public sealed class DispatchTransferCommandHandlerTests
         {
             Assert.Equal(1, Transfers.DispatchSaveCallCount);
             Assert.Same(Transfer, Transfers.LastSavedTransfer);
-            Assert.Same(SourceInventory, Assert.Single(Transfers.LastDispatchInventories));
+            Assert.Equal(Transfer.Lines.Count, Transfers.LastDispatchInventories.Count);
+            Assert.Contains(Transfers.LastDispatchInventories, inventory => ReferenceEquals(SourceInventory, inventory));
             Assert.Equal(TransferStatus.Dispatched, Transfer.Status);
         }
 

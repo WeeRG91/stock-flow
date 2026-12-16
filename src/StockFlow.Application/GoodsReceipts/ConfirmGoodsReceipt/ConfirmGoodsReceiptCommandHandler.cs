@@ -210,7 +210,12 @@ namespace StockFlow.Application.GoodsReceipts.ConfirmGoodsReceipt
 
             foreach (var (balance, quantity) in delivery)
             {
-                balance.ReceiveStock(quantity, reason, receipt.ConfirmedAt);
+                balance.ReceiveStock(
+                    quantity,
+                    reason,
+                    receipt.ConfirmedAt,
+                    actorUserId: receipt.ConfirmedByUserId,
+                    goodsReceiptId: receipt.Id);
             }
 
             return delivery.Select(item => item.Balance).ToArray();

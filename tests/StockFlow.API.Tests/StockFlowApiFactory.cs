@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.SignalR;
@@ -10,6 +10,8 @@ using StockFlow.API.Tests.Fakes;
 using StockFlow.Application.Abstractions.Persistence;
 using StockFlow.Application.Abstractions.Time;
 using StockFlow.Application.Inventory.GetInventory;
+using StockFlow.Application.Inventory.GetInventoryMovements;
+using StockFlow.Application.Inventory.Reconciliation;
 using StockFlow.Application.Products.GetProducts;
 using StockFlow.Application.Suppliers;
 using StockFlow.Application.StockReservations;
@@ -38,6 +40,9 @@ namespace StockFlow.API.Tests
         public TestProductReadService ProductReader { get; } = new();
         public TestWarehouseReadService WarehouseReader { get; } = new();
         public TestInventoryReadService InventoryReader { get; } = new();
+        public TestInventoryMovementReadService MovementReader { get; } = new();
+        public TestInventoryReconciliationReadService ReconciliationReader { get; } = new();
+        public TestOutstandingTransferReadService OutstandingTransferReader { get; } = new();
         public TestSupplierReadService SupplierReader { get; } = new();
         public TestInventoryClientProxy NotificationClient { get; } = new();
 
@@ -92,6 +97,9 @@ namespace StockFlow.API.Tests
                 services.RemoveAll<IProductReadService>();
                 services.RemoveAll<IWarehouseReadService>();
                 services.RemoveAll<IInventoryReadService>();
+                services.RemoveAll<IInventoryMovementReadService>();
+                services.RemoveAll<IInventoryReconciliationReadService>();
+                services.RemoveAll<IOutstandingTransferReadService>();
                 services.RemoveAll<ISupplierReadService>();
                 services.RemoveAll<IHubContext<InventoryHub>>();
 
@@ -108,6 +116,9 @@ namespace StockFlow.API.Tests
                 services.AddSingleton<IProductReadService>(ProductReader);
                 services.AddSingleton<IWarehouseReadService>(WarehouseReader);
                 services.AddSingleton<IInventoryReadService>(InventoryReader);
+                services.AddSingleton<IInventoryMovementReadService>(MovementReader);
+                services.AddSingleton<IInventoryReconciliationReadService>(ReconciliationReader);
+                services.AddSingleton<IOutstandingTransferReadService>(OutstandingTransferReader);
                 services.AddSingleton<ISupplierReadService>(SupplierReader);
                 services.AddSingleton<IHubContext<InventoryHub>>(
                     new TestInventoryHubContext(NotificationClient));

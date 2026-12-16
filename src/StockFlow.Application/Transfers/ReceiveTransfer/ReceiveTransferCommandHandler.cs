@@ -88,7 +88,9 @@ namespace StockFlow.Application.Transfers.ReceiveTransfer
                 inventory.ReceiveStock(
                     line.ReceivedQuantity,
                     $"Transfer {transfer.Id} receipt {receipt.Id}",
-                    receipt.ConfirmedAt);
+                    receipt.ConfirmedAt,
+                    actorUserId: receipt.ConfirmedByUserId,
+                    transferReceiptId: receipt.Id);
             }
 
             var destinationInventories = prepared

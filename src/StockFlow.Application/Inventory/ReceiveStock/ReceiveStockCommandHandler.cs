@@ -1,6 +1,8 @@
-﻿using StockFlow.Application.Abstractions.Notifications;
+﻿using StockFlow.Application.Abstractions;
+using StockFlow.Application.Abstractions.Notifications;
 using StockFlow.Application.Abstractions.Persistence;
 using StockFlow.Application.Abstractions.Time;
+using StockFlow.Application.Authorization;
 using StockFlow.Application.Exceptions;
 using InventoryEntity = StockFlow.Domain.Entities.Inventory;
 
@@ -8,6 +10,7 @@ namespace StockFlow.Application.Inventory.ReceiveStock
 {
     public sealed class ReceiveStockCommandHandler
     {
+        private readonly ICurrentUser _currentUser;
         private readonly IProductRepository _products;
         private readonly IWarehouseRepository _warehouses;
         private readonly IInventoryRepository _inventories;
@@ -15,18 +18,21 @@ namespace StockFlow.Application.Inventory.ReceiveStock
         private readonly IInventoryChangeNotifier _notifier;
 
         public ReceiveStockCommandHandler(
+            ICurrentUser currentUser,
             IProductRepository products,
             IWarehouseRepository warehouses,
             IInventoryRepository inventories,
             IClock clock,
             IInventoryChangeNotifier notifier)
         {
+            ArgumentNullException.ThrowIfNull(currentUser, nameof(currentUser));
             ArgumentNullException.ThrowIfNull(products, nameof(products));
             ArgumentNullException.ThrowIfNull(warehouses, nameof(warehouses));
             ArgumentNullException.ThrowIfNull(inventories, nameof(inventories));
             ArgumentNullException.ThrowIfNull(clock, nameof(clock));
             ArgumentNullException.ThrowIfNull(notifier, nameof(notifier));
 
+            _currentUser = currentUser;
             _products = products;
             _warehouses = warehouses;
             _inventories = inventories;
@@ -38,8 +44,25 @@ namespace StockFlow.Application.Inventory.ReceiveStock
             ReceiveStockCommand command,
             CancellationToken cancellationToken = default)
         {
-            Validate(command);
+            ArgumentNullException.ThrowIfNull(command);
             cancellationToken.ThrowIfCancellationRequested();
+
+            var actorId = _currentUser.UserId;
+
+            if (actorId is null || actorId == Guid.Empty)
+            {
+                throw new AuthenticationRequiredException();
+            }
+
+            if (!await _currentUser.HasPermissionAsync(
+                StockFlowPolicies.InventoryReceive,
+                cancellationToken))
+            {
+                throw new PermissionDeniedException();
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            Validate(command);
 
             var product = await _products.GetByIdAsync(
                 command.ProductId,
@@ -87,7 +110,8 @@ namespace StockFlow.Application.Inventory.ReceiveStock
                 inventory.ReceiveStock(
                     command.Quantity,
                     "Manual stock receipt",
-                    _clock.UtcNow);
+                    _clock.UtcNow,
+                    actorUserId: actorId.Value);
             }
             catch (OverflowException)
             {

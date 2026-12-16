@@ -1,4 +1,5 @@
 using StockFlow.Application.Exceptions;
+using StockFlow.Application.Authorization;
 using StockFlow.Application.Inventory.ReceiveStock;
 using StockFlow.Application.Tests.Fakes;
 using StockFlow.Domain.Entities;
@@ -9,6 +10,13 @@ namespace StockFlow.Application.Tests
 {
     public class ReceiveStockCommandHandlerTests
     {
+        private static FakeCurrentUser CreateReceivingUser()
+        {
+            var user = new FakeCurrentUser { UserId = Guid.NewGuid() };
+            user.Permissions.Add(StockFlowPolicies.InventoryReceive);
+            return user;
+        }
+
         private static (
             ReceiveStockCommandHandler Handler,
             Product Product,
@@ -36,7 +44,7 @@ namespace StockFlow.Application.Tests
 
             var notifier = new FakeInventoryChangeNotifier();
             var handler = new ReceiveStockCommandHandler(
-                products, warehouses, inventories, clock, notifier);
+                CreateReceivingUser(), products, warehouses, inventories, clock, notifier);
 
             return (
                 handler, product, warehouse,
@@ -64,6 +72,7 @@ namespace StockFlow.Application.Tests
 
             var notifier = new FakeInventoryChangeNotifier();
             var handler = new ReceiveStockCommandHandler(
+                CreateReceivingUser(),
                 products,
                 warehouses,
                 inventories,
@@ -131,6 +140,7 @@ namespace StockFlow.Application.Tests
 
             var notifier = new FakeInventoryChangeNotifier();
             var handler = new ReceiveStockCommandHandler(
+                CreateReceivingUser(),
                 products,
                 warehouses,
                 inventories,

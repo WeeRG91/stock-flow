@@ -77,7 +77,9 @@ namespace StockFlow.Application.Transfers.DispatchTransfer
                 inventory.RemoveStock(
                     line.Quantity,
                     $"Transfer {transfer.Id} dispatched",
-                    dispatchedAt);
+                    dispatchedAt,
+                    actorUserId: actorId,
+                    transferId: transfer.Id);
             }
 
             var sourceInventories = prepared

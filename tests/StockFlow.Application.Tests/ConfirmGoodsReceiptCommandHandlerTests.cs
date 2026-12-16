@@ -60,6 +60,13 @@ public class ConfirmGoodsReceiptCommandHandlerTests
         var movement = Assert.Single(balance.PendingMovements);
         Assert.Equal(quantity, movement.QuantityChange);
         Assert.Equal(StockMovementType.Receipt, movement.Type);
+        Assert.Equal(result.ConfirmedByUserId, movement.ActorUserId);
+        Assert.Equal(result.ReceiptId, movement.GoodsReceiptId);
+        Assert.Null(movement.TransferId);
+        Assert.Null(movement.TransferReceiptId);
+        Assert.Null(movement.StockReservationId);
+        Assert.Equal(result.ConfirmedAt, movement.OccurredAt);
+        Assert.Equal($"Goods receipt {result.ReceiptId}", movement.Reason);
         Assert.Empty(Assert.Single(fixture.PurchasingNotifier.Calls));
         Assert.Single(fixture.InventoryNotifier.Notifications);
     }
@@ -215,6 +222,68 @@ public class ConfirmGoodsReceiptCommandHandlerTests
         Assert.Empty(fixture.InventoryNotifier.Notifications);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task HandleAsync_MultipleReceiptLinesRecordTheSameConfirmingEmployee(bool existingBalance)
+    {
+        var fixture = new Fixture(includeSecondLine: true);
+        if (existingBalance)
+        {
+            var balance = new InventoryEntity(fixture.Order.Lines[0].ProductId, fixture.Order.WarehouseId);
+            balance.ReceiveStock(3, "Earlier stock", fixture.Clock.UtcNow.AddMinutes(-1), Guid.NewGuid());
+            balance.AcknowledgePersistedMovements(balance.PendingMovements.Select(item => item.Id).ToArray());
+            fixture.Inventories.Add(balance);
+        }
+        var original = fixture.Command(4);
+        var command = original with
+        {
+            Lines = fixture.Order.Lines.Select(line => new ConfirmGoodsReceiptLineCommand(line.Id, 4)).ToArray()
+        };
+
+        var result = await fixture.Handler.HandleAsync(command);
+
+        Assert.Equal(2, fixture.Receipts.LastSavedInventories.Count);
+        Assert.All(fixture.Receipts.LastSavedInventories, balance =>
+        {
+            var movement = Assert.Single(balance.PendingMovements);
+            Assert.Equal(result.ConfirmedByUserId, movement.ActorUserId);
+            Assert.Equal(result.ReceiptId, movement.GoodsReceiptId);
+            Assert.Equal(fixture.User.UserId, movement.ActorUserId);
+            Assert.Equal(result.ConfirmedAt, movement.OccurredAt);
+            Assert.Equal(4, movement.QuantityChange);
+            Assert.Equal($"Goods receipt {result.ReceiptId}", movement.Reason);
+        });
+        Assert.Equal(1, fixture.Receipts.SaveCallCount);
+    }
+
+    [Fact]
+    public async Task HandleAsync_ReplayByAnotherEmployeePreservesOriginalMovementActor()
+    {
+        var fixture = new Fixture();
+        var command = fixture.Command(4);
+        var originalResult = await fixture.Handler.HandleAsync(command);
+        var inventory = Assert.Single(fixture.Receipts.LastSavedInventories);
+        var movement = Assert.Single(inventory.PendingMovements);
+        var originalActor = movement.ActorUserId;
+        fixture.Receipts.ExistingReceipt = fixture.Receipts.LastSavedReceipt;
+        fixture.User.UserId = Guid.NewGuid();
+        fixture.Clock.UtcNow = fixture.Clock.UtcNow.AddMinutes(10);
+
+        var replay = await fixture.Handler.HandleAsync(command);
+
+        Assert.Equal(originalResult.ConfirmedByUserId, replay.ConfirmedByUserId);
+        Assert.Equal(originalResult.ConfirmedAt, replay.ConfirmedAt);
+        Assert.NotEqual(fixture.User.UserId, replay.ConfirmedByUserId);
+        Assert.Same(movement, Assert.Single(inventory.PendingMovements));
+        Assert.Equal(originalActor, movement.ActorUserId);
+        Assert.Equal(command.ReceiptId, movement.GoodsReceiptId);
+        Assert.Equal(4, inventory.QuantityOnHand);
+        Assert.Equal(1, fixture.Receipts.SaveCallCount);
+        Assert.Equal(1, fixture.Inventories.GetCallCount);
+        Assert.Single(fixture.InventoryNotifier.Notifications);
+    }
+
     private sealed class RecordingPurchasingNotifier : IPurchasingChangeNotifier
     {
         public List<Guid[]> Calls { get; } = [];
@@ -242,7 +311,7 @@ public class ConfirmGoodsReceiptCommandHandlerTests
         public PurchaseOrder Order { get; }
         public ConfirmGoodsReceiptCommandHandler Handler { get; }
 
-        public Fixture()
+        public Fixture(bool includeSecondLine = false)
         {
             User.Permissions.Add(StockFlowPolicies.InventoryReceive);
             Order = new PurchaseOrder(
@@ -250,6 +319,8 @@ public class ConfirmGoodsReceiptCommandHandlerTests
                 Guid.NewGuid(), "BRU", "Brussels", Clock.UtcNow.AddMinutes(-3),
                 Guid.NewGuid());
             Order.AddLine(Guid.NewGuid(), "CHAIR", "Office chair", 10, 25m);
+            if (includeSecondLine)
+                Order.AddLine(Guid.NewGuid(), "DESK", "Office desk", 10, 50m);
             Order.Submit(Clock.UtcNow.AddMinutes(-2));
             Order.Approve(Clock.UtcNow.AddMinutes(-1), Guid.NewGuid());
             Orders.Loaded = (Order, _version);

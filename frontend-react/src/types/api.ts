@@ -537,3 +537,89 @@ export interface ApplyStockCountResult {
   appliedByUserId: string;
   lines: AppliedStockCountLineResult[];
 }
+
+export type StockMovementType = 1 | 2 | 3;
+
+export interface InventoryMovementDto {
+  id: string;
+  inventoryId: string;
+  productId: string;
+  productName: string;
+  sku: string;
+  warehouseId: string;
+  warehouseName: string;
+  warehouseCode: string;
+  quantityChange: number;
+  type: StockMovementType;
+  reason: string;
+  occurredAt: string;
+  stockCountId: string | null;
+  stockCountLineId: string | null;
+  actorUserId: string | null;
+  goodsReceiptId: string | null;
+  purchaseOrderId: string | null;
+  transferId: string | null;
+  transferReceiptId: string | null;
+  stockReservationId: string | null;
+}
+
+export interface GetInventoryMovementsResult {
+  items: InventoryMovementDto[];
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
+}
+
+export type ReconciliationStatus = 1 | 2 | 3;
+
+export interface InventoryReconciliationDto {
+  inventoryId: string;
+  productId: string;
+  productName: string;
+  sku: string;
+  warehouseId: string;
+  warehouseName: string;
+  warehouseCode: string;
+  quantityOnHand: number;
+  quantityReserved: number;
+  activeReservationQuantity: number;
+  recordedMovementCount: number;
+  recordedMovementQuantityChange: number;
+  quantityAvailable: number;
+  reservationDifference: number;
+  reservationStatus: ReconciliationStatus;
+  movementHistoryStatus: ReconciliationStatus;
+}
+
+export interface GetInventoryReconciliationResult {
+  items: InventoryReconciliationDto[];
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
+}
+
+export interface OutstandingTransferLineDto {
+  transferId: string;
+  transferLineId: string;
+  productId: string;
+  productSku: string;
+  productName: string;
+  sourceWarehouseId: string;
+  sourceWarehouseCode: string;
+  sourceWarehouseName: string;
+  destinationWarehouseId: string;
+  destinationWarehouseCode: string;
+  destinationWarehouseName: string;
+  dispatchedQuantity: number;
+  receivedQuantity: number;
+  dispatchedAt: string | null;
+  dispatchedByUserId: string | null;
+  inTransitQuantity: number;
+}
+
+export interface GetOutstandingTransfersResult {
+  items: OutstandingTransferLineDto[];
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
+}

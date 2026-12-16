@@ -74,7 +74,9 @@ namespace StockFlow.Application.StockReservations.FulfillStockReservation
             inventory.ConsumeReservedStock(
                 reservation.Quantity,
                 $"Stock reservation {reservation.Id} fulfilled",
-                fulfilledAt);
+                fulfilledAt,
+                actorUserId: userId,
+                stockReservationId: reservation.Id);
 
             await _reservations.SaveFulfillmentAsync(
                 reservation,

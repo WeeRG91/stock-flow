@@ -17,7 +17,7 @@ namespace StockFlow.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -484,6 +484,12 @@ namespace StockFlow.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ActorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("GoodsReceiptId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("InventoryId")
                         .HasColumnType("uuid");
 
@@ -504,10 +510,21 @@ namespace StockFlow.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("StockCountLineId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("StockReservationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TransferId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TransferReceiptId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Type")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("GoodsReceiptId");
 
                     b.HasIndex("InventoryId");
 
@@ -516,11 +533,25 @@ namespace StockFlow.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_StockMovements_StockCountLineId")
                         .HasFilter("\"StockCountLineId\" IS NOT NULL");
 
+                    b.HasIndex("StockReservationId");
+
+                    b.HasIndex("TransferId");
+
+                    b.HasIndex("TransferReceiptId");
+
                     b.HasIndex("StockCountId", "StockCountLineId", "InventoryId");
 
                     b.ToTable("StockMovements", null, t =>
                         {
+                            t.HasCheckConstraint("CK_StockMovements_ActorUserId_NotEmpty", "\"ActorUserId\" IS NULL\r\nOR \"ActorUserId\" <> '00000000-0000-0000-0000-000000000000'::uuid");
+
                             t.HasCheckConstraint("CK_StockMovements_QuantityChange_NonZero", "\"QuantityChange\" <> 0");
+
+                            t.HasCheckConstraint("CK_StockMovements_SingleSource", "(\r\n    CASE WHEN \"StockCountId\" IS NOT NULL THEN 1 ELSE 0 END\r\n    +\r\n    CASE WHEN \"GoodsReceiptId\" IS NOT NULL THEN 1 ELSE 0 END\r\n    +\r\n    CASE WHEN \"TransferId\" IS NOT NULL THEN 1 ELSE 0 END\r\n    +\r\n    CASE WHEN \"TransferReceiptId\" IS NOT NULL THEN 1 ELSE 0 END\r\n    +\r\n    CASE WHEN \"StockReservationId\" IS NOT NULL THEN 1 ELSE 0 END\r\n) <= 1");
+
+                            t.HasCheckConstraint("CK_StockMovements_SourceIds_NotEmpty", "(\"GoodsReceiptId\" IS NULL\r\n    OR \"GoodsReceiptId\" <> '00000000-0000-0000-0000-000000000000'::uuid)\r\nAND\r\n(\"TransferId\" IS NULL\r\n    OR \"TransferId\" <> '00000000-0000-0000-0000-000000000000'::uuid)\r\nAND\r\n(\"TransferReceiptId\" IS NULL\r\n    OR \"TransferReceiptId\" <> '00000000-0000-0000-0000-000000000000'::uuid)\r\nAND\r\n(\"StockReservationId\" IS NULL\r\n    OR \"StockReservationId\" <> '00000000-0000-0000-0000-000000000000'::uuid)");
+
+                            t.HasCheckConstraint("CK_StockMovements_SourceTypes", "(\"GoodsReceiptId\" IS NULL OR \"Type\" = 1)\r\nAND\r\n(\"TransferId\" IS NULL OR \"Type\" = 2)\r\nAND\r\n(\"TransferReceiptId\" IS NULL OR \"Type\" = 1)\r\nAND\r\n(\"StockReservationId\" IS NULL OR \"Type\" = 2)");
 
                             t.HasCheckConstraint("CK_StockMovements_StockCountAttribution", "(\r\n    \"StockCountId\" IS NULL\r\n    AND \"StockCountLineId\" IS NULL\r\n)\r\nOR\r\n(\r\n    \"StockCountId\" IS NOT NULL\r\n    AND \"StockCountLineId\" IS NOT NULL\r\n    AND \"StockCountId\" <> '00000000-0000-0000-0000-000000000000'::uuid\r\n    AND \"StockCountLineId\" <> '00000000-0000-0000-0000-000000000000'::uuid\r\n    AND \"Type\" = 3\r\n)");
 
@@ -939,11 +970,31 @@ namespace StockFlow.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("StockFlow.Domain.Entities.StockMovement", b =>
                 {
+                    b.HasOne("StockFlow.Domain.Entities.GoodsReceipt", null)
+                        .WithMany()
+                        .HasForeignKey("GoodsReceiptId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("StockFlow.Domain.Entities.Inventory", null)
                         .WithMany()
                         .HasForeignKey("InventoryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("StockFlow.Domain.Entities.StockReservation", null)
+                        .WithMany()
+                        .HasForeignKey("StockReservationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("StockFlow.Domain.Entities.Transfer", null)
+                        .WithMany()
+                        .HasForeignKey("TransferId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("StockFlow.Domain.Entities.TransferReceipt", null)
+                        .WithMany()
+                        .HasForeignKey("TransferReceiptId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("StockFlow.Domain.Entities.StockCountLine", null)
                         .WithMany()

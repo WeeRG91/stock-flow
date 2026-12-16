@@ -41,6 +41,12 @@ public sealed class ReceiveTransferCommandHandlerTests
         Assert.Equal(fixture.Clock.UtcNow, movement.OccurredAt);
         Assert.Contains(command.ReceiptId.ToString(), movement.Reason);
         var receipt = Assert.IsType<TransferReceipt>(fixture.Receipts.LastSavedReceipt);
+        Assert.Equal(receipt.ConfirmedByUserId, movement.ActorUserId);
+        Assert.Equal(receipt.Id, movement.TransferReceiptId);
+        Assert.Null(movement.TransferId);
+        Assert.Null(movement.GoodsReceiptId);
+        Assert.Null(movement.StockReservationId);
+        Assert.Equal(fixture.User.UserId, movement.ActorUserId);
         Assert.Same(receipt, Assert.Single(fixture.Transfer.PendingReceipts));
         Assert.Same(fixture.Transfer, fixture.Receipts.LastSavedTransfer);
         Assert.Equal(command.ReceiptId, result.ReceiptId);
@@ -79,10 +85,79 @@ public sealed class ReceiveTransferCommandHandlerTests
         Assert.Equal(0, fixture.Line.InTransitQuantity);
         Assert.Equal(10, fixture.Destination.QuantityOnHand);
         Assert.Equal(3, Assert.Single(fixture.Destination.PendingMovements).QuantityChange);
+        Assert.Equal(fixture.User.UserId, Assert.Single(fixture.Destination.PendingMovements).ActorUserId);
+        Assert.Equal(fixture.Receipts.LastSavedReceipt!.Id,
+            Assert.Single(fixture.Destination.PendingMovements).TransferReceiptId);
+        Assert.NotEqual(fixture.Transfer.PendingReceipts[0].Id,
+            Assert.Single(fixture.Destination.PendingMovements).TransferReceiptId);
         Assert.Equal(1, fixture.Receipts.SaveCallCount);
         Assert.Equal(fixture.Transfer.Id,
             Assert.Single(fixture.TransferNotifier.Notifications).TransferId);
         Assert.Single(fixture.InventoryNotifier.Notifications);
+    }
+
+    [Fact]
+    public async Task HandleAsync_ReceiptActorCanDifferFromDispatchingEmployee()
+    {
+        var fixture = new Fixture();
+        var dispatcher = fixture.Transfer.DispatchedByUserId;
+        fixture.User.UserId = Guid.NewGuid();
+
+        var result = await fixture.Handler.HandleAsync(fixture.Command(2));
+
+        var movement = Assert.Single(fixture.Destination.PendingMovements);
+        Assert.Equal(result.ConfirmedByUserId, movement.ActorUserId);
+        Assert.Equal(fixture.User.UserId, movement.ActorUserId);
+        Assert.NotEqual(dispatcher, movement.ActorUserId);
+        Assert.Equal(dispatcher, fixture.Transfer.DispatchedByUserId);
+    }
+
+    [Fact]
+    public async Task HandleAsync_ReplayByAnotherEmployeePreservesOriginalMovementActor()
+    {
+        var fixture = new Fixture();
+        var command = fixture.Command(2);
+        var original = await fixture.Handler.HandleAsync(command);
+        var movement = Assert.Single(fixture.Destination.PendingMovements);
+        fixture.Receipts.ExistingReceipt = fixture.Receipts.LastSavedReceipt;
+        fixture.User.UserId = Guid.NewGuid();
+        fixture.Clock.UtcNow = fixture.Clock.UtcNow.AddMinutes(10);
+
+        var replay = await fixture.Handler.HandleAsync(command);
+
+        Assert.Equal(original.ConfirmedByUserId, replay.ConfirmedByUserId);
+        Assert.Equal(original.ConfirmedAt, replay.ConfirmedAt);
+        Assert.Same(movement, Assert.Single(fixture.Destination.PendingMovements));
+        Assert.Equal(original.ConfirmedByUserId, movement.ActorUserId);
+        Assert.Equal(command.ReceiptId, movement.TransferReceiptId);
+        Assert.NotEqual(fixture.User.UserId, movement.ActorUserId);
+        Assert.Equal(1, fixture.Receipts.SaveCallCount);
+        Assert.Equal(9, fixture.Destination.QuantityOnHand);
+        Assert.Single(fixture.InventoryNotifier.Notifications);
+    }
+
+    [Fact]
+    public async Task HandleAsync_AllReceiptLinesRecordTheConfirmingEmployee()
+    {
+        var fixture = new Fixture(dispatch: false);
+        fixture.Transfer.AddLine(Guid.NewGuid(), "DESK-ACTOR", "Desk", 3);
+        fixture.Transfer.Dispatch(fixture.Clock.UtcNow.AddMinutes(-2), Guid.NewGuid());
+        var command = fixture.Command() with
+        {
+            Lines = fixture.Transfer.Lines.Select(line => new ReceiveTransferLineCommand(line.Id, 2)).ToArray()
+        };
+
+        var result = await fixture.Handler.HandleAsync(command);
+
+        Assert.Equal(2, fixture.Receipts.LastSavedInventories.Count);
+        Assert.All(fixture.Receipts.LastSavedInventories, inventory =>
+        {
+            var movement = Assert.Single(inventory.PendingMovements);
+            Assert.Equal(result.ConfirmedByUserId, movement.ActorUserId);
+            Assert.Equal(result.ReceiptId, movement.TransferReceiptId);
+            Assert.Equal(result.ConfirmedAt, movement.OccurredAt);
+            Assert.Equal(StockMovementType.Receipt, movement.Type);
+        });
     }
 
     [Fact]
